@@ -1,3 +1,5 @@
+**JobServe users:** [Local setup and commands](JOBSERVE.md)
+
 <div align="center">
 <picture>
   <source media="(max-width: 374px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/feder-cr/Jobs_Applier_AI_Agent/main/assets/banner-small-dark.gif">

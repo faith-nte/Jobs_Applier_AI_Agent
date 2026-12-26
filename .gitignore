@@ -12,3 +12,9 @@ build/
 aihawk.yaml
 cv.md
 answers.yaml
+.env
+.env.*
+private/
+reports/
+*.pdf
+*.db
