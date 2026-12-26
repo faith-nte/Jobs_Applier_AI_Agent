@@ -39,7 +39,35 @@ def listing(source, row):
     return Job(source + "-" + ref, "", title, "", url, url, "")
 
 
+def saved_jobs(store):
+    roles = []
+    for status in ("new", "shortlisted", "scored"):
+        for entry in reversed(store.with_status(status)):
+            job = entry.job
+            source = job.id.partition("-")[0]
+            if source not in ("linkedin", "jobserve"):
+                continue
+            try:
+                verified = listing(source, {"title": job.title, "url": job.url})
+            except (TypeError, ValueError):
+                continue
+            if verified.id != job.id:
+                continue
+            title = verified.title
+            if re.fullmatch(r"Share (negative|positive) feedback", title, re.I):
+                title = "Title unavailable · " + job.id.partition("-")[2]
+            roles.append({"source": source, "title": title, "url": job.url})
+    return roles
+
+
 def ingest(store, request):
+    if request.get("action") == "list":
+        roles = saved_jobs(store)
+        start = request.get("offset", 0)
+        if type(start) is not int or start < 0:
+            raise ValueError("Invalid offset")
+        return {"ok": True, "roles": roles[start : start + 200], "total": len(roles)}
+
     rows = request.get("jobs")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 200:
         raise ValueError("Invalid batch")
