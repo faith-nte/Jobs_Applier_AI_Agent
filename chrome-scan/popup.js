@@ -9,12 +9,27 @@ button.onclick = async () => {
     const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
     const [injection] = await chrome.scripting.executeScript({target:{tabId:tab.id}, func:scanJobs});
     const result = injection.result;
+    if (result.source === "linkedin") {
+      const info = result.diagnostics;
+      const details = document.createElement("small");
+      details.textContent = "LinkedIn · " + chrome.runtime.getManifest().version + " · " +
+        info.cards + " card elements · " + info.links + " links · " + info.frames + " frames";
+      roles.append(details);
+      if (info.classic && result.jobs.length < 2) {
+        const fallback = document.createElement("a");
+        fallback.href = info.classic;
+        fallback.target = "_blank";
+        fallback.rel = "noopener noreferrer";
+        fallback.textContent = "Open standard search with these filters";
+        roles.append(fallback);
+      }
+    }
     if (result.error || !result.jobs.length) {
       message.textContent = result.error || "No job links found. Check you’re signed in, scroll the results and try again. JobServe may need Classic View.";
       return;
     }
     message.textContent = "Checking application history…";
-    const reply = await chrome.runtime.sendNativeMessage("local.aihawk.scan", result);
+    const reply = await chrome.runtime.sendNativeMessage("local.aihawk.scan", {source:result.source, jobs:result.jobs});
     if (!reply.ok) {
       message.textContent = reply.error;
       return;

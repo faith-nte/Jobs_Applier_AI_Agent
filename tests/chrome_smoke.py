@@ -49,4 +49,16 @@ with sync_playwright() as p:
     assert len(roles) == 4 and roles[-1]["title"] == "Fourth role"
     assert tab.locator("#results").evaluate("e=>e.scrollTop") == 0
     print("One direct link plus three additional cards passed, including virtual scrolling")
+    html = """
+    <a href="/jobs/view/1234567890/">Share negative feedback</a>
+    <div data-view-name="job-card" componentkey="jobCard-1234567891"><h3>AI Engineer</h3></div>
+    <div data-entity-urn="urn:li:jobPosting:1234567892"><strong>AI Analyst</strong></div>
+    <iframe srcdoc="<a href='https://www.linkedin.com/jobs/view/1234567893/'>AI Architect</a>"></iframe>
+    <div data-jobid="1234567894">Security Engineer</div>
+    """
+    result = scan("https://www.linkedin.com/jobs/search-results/?currentJobId=1234567890&f_AL=true&f_TPR=r86400")
+    assert len(result["jobs"]) == 4, result
+    assert result["diagnostics"]["classic"].endswith("/jobs/search/?f_AL=true&f_TPR=r86400")
+    assert all("feedback" not in role["title"] for role in result["jobs"])
+    print("Metadata, frame, feedback exclusion and filter preservation passed")
     browser.close()
