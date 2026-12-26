@@ -4,7 +4,7 @@ const roles = document.querySelector("#roles");
 button.onclick = async () => {
   button.disabled = true;
   roles.replaceChildren();
-  message.textContent = "Checking this tab…";
+  message.textContent = "Scanning listings… Keep this popup open.";
   try {
     const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
     const [injection] = await chrome.scripting.executeScript({target:{tabId:tab.id}, func:scanJobs});
@@ -21,6 +21,9 @@ button.onclick = async () => {
     }
     message.textContent = reply.total + " found · " + reply.added + " new · " +
       reply.skipped + " skipped · " + reply.roles.length + " to review";
+    if (result.source === "linkedin" && reply.total === 1) {
+      message.textContent += ". Only one job ID detected. Try the standard Jobs search view.";
+    }
     for (const job of reply.roles) {
       const link = document.createElement("a");
       link.textContent = job.title;

@@ -28,4 +28,25 @@ with sync_playwright() as p:
     assert len(scan("https://www.jobserve.com/gb/en/JobListing.aspx")["jobs"]) == 1
     assert "error" in scan("https://example.org/jobs/search/")
     print("Offline scan passed for LinkedIn, JobServe and unsupported tabs")
+    html = """
+    <a href="/jobs/view/1234567890/">Selected role</a>
+    <div id="results" style="height:180px;overflow-y:auto">
+      <article data-occludable-job-id="1234567890"><h3>Selected role</h3></article>
+      <article data-job-id="1234567891"><h3>Second role</h3></article>
+      <a href="/jobs/search-results/?currentJobId=1234567892">Third role</a>
+      <div style="height:500px"></div>
+    </div>
+    <script>
+    const panel = document.querySelector('#results');
+    panel.addEventListener('scroll', () => {
+      if (panel.scrollTop > 0) {
+        panel.innerHTML = '<div style="height:600px"><div data-job-posting-id="1234567893">Fourth role</div></div>';
+      }
+    });
+    </script>
+    """
+    roles = scan("https://www.linkedin.com/jobs/search-results/?currentJobId=1234567890")["jobs"]
+    assert len(roles) == 4 and roles[-1]["title"] == "Fourth role"
+    assert tab.locator("#results").evaluate("e=>e.scrollTop") == 0
+    print("One direct link plus three additional cards passed, including virtual scrolling")
     browser.close()
