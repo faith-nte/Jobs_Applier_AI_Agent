@@ -1,0 +1,37 @@
+const button = document.querySelector("#scan");
+const message = document.querySelector("#message");
+const roles = document.querySelector("#roles");
+button.onclick = async () => {
+  button.disabled = true;
+  roles.replaceChildren();
+  message.textContent = "Checking this tab…";
+  try {
+    const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
+    const [injection] = await chrome.scripting.executeScript({target:{tabId:tab.id}, func:scanJobs});
+    const result = injection.result;
+    if (result.error || !result.jobs.length) {
+      message.textContent = result.error || "No job links found. Check you’re signed in, scroll the results and try again. JobServe may need Classic View.";
+      return;
+    }
+    message.textContent = "Checking application history…";
+    const reply = await chrome.runtime.sendNativeMessage("local.aihawk.scan", result);
+    if (!reply.ok) {
+      message.textContent = reply.error;
+      return;
+    }
+    message.textContent = reply.total + " found · " + reply.added + " new · " +
+      reply.skipped + " skipped · " + reply.roles.length + " to review";
+    for (const job of reply.roles) {
+      const link = document.createElement("a");
+      link.textContent = job.title;
+      link.href = job.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      roles.append(link);
+    }
+  } catch (error) {
+    message.textContent = "Scan failed. " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+};

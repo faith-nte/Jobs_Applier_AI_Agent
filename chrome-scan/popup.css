@@ -1,0 +1,10 @@
+body {width:345px;margin:0;background:#fafbf8;color:#172a26;font:14px/1.45 system-ui}
+header {display:flex;align-items:center;justify-content:space-between;padding:16px 18px}
+b {font-size:20px;letter-spacing:-.6px}
+span {font-size:12px;color:#49655d}
+main {padding:0 18px 8px}
+button {width:100%;border:0;border-radius:8px;background:#00664e;color:white;padding:11px;font:600 15px system-ui;cursor:pointer}
+button:hover {background:#024d3d}
+button:disabled {opacity:.65}
+a {display:block;border-top:1px solid #d2ded9;padding:11px 0;color:#005c48;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+a:hover {text-decoration:underline}

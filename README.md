@@ -1,3 +1,5 @@
+[Scan LinkedIn and JobServe in your existing Chrome tab](CHROME.md)
+
 **JobServe users:** [Local setup and commands](JOBSERVE.md)
 
 <div align="center">
