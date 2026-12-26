@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AIHawk \u00b7 Scan jobs",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Save loaded LinkedIn and JobServe listings to your local AIHawk tracker.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuRrRZlNi9fUZg13Lj0KqZD866CK4fCZY4Fqk75YnDFtwJ0CwnAv92BABSpdinsBP/IYPDFX8SnINMkabI2r+3NkJhDNTxIzYuOIhLGdKJn+ovtec+C/MsBJNT81xo/7Gh7RP2cEfUzBC+btoYNtscOxm0tr/RuerktrtZ2SY9VNSrNESbCordTtR6H/XzmEwxPibftmpQdp6dfQXkkZshZwbwKZj+pKM77CvFxOkp+sZI7SE6Yo0Q1SM+0ts19NQILYQ12tf4jVzudBb4w6mdcSDZo2zBbIcVqVqF51CKCsmbD7T+yvfxLgY+dMg/iWNsVsF1HAVRrYDPR/HTfPMIwIDAQAB",
   "permissions": [

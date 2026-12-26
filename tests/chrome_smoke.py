@@ -61,4 +61,19 @@ with sync_playwright() as p:
     assert result["diagnostics"]["classic"].endswith("/jobs/search/?f_AL=true&f_TPR=r86400")
     assert all("feedback" not in role["title"] for role in result["jobs"])
     print("Metadata, frame, feedback exclusion and filter preservation passed")
+    collector = Path("chrome-scan/browse.js").read_text()
+    html = '<div class="jobs-details"><h1>Platform Engineer</h1></div>'
+    tab.goto("https://www.linkedin.com/jobs/search-results/?currentJobId=1234567890")
+    tab.evaluate(collector + ";window.testBrowse = browseJobs;void 0")
+    assert tab.evaluate("testBrowse('start')")
+    tab.wait_for_function("aihawkCollector.jobs.size === 1")
+    tab.evaluate("""() => {
+        history.replaceState({}, "", "?currentJobId=1234567891");
+        document.querySelector("h1").textContent = "AI Engineer";
+    }""")
+    tab.wait_for_function("aihawkCollector.jobs.size === 2")
+    captured = tab.evaluate("testBrowse('finish')")
+    assert [job["title"] for job in captured["jobs"]] == ["Platform Engineer", "AI Engineer"]
+    assert not tab.evaluate("testBrowse('status')")
+    print("Two selections without job links passed")
     browser.close()

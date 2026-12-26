@@ -11,8 +11,8 @@ async function scanJobs() {
 
   const jobs = new Map();
   const cards = '[data-occludable-job-id], [data-job-id], [data-job-posting-id], .job-card-container, .base-card, li.jobs-search-results__list-item, [data-view-name*="job-card"], [data-view-name="job-search-job-card"]';
-  const idAttributes = ["data-occludable-job-id","data-job-id","data-job-posting-id","data-jobid"];
-  const markers = '[data-jobid], [data-entity-urn*="jobPosting" i], [data-urn*="jobPosting" i], [data-chameleon-result-urn*="jobPosting" i], [componentkey*="job" i], [data-component-key*="job" i], [data-view-tracking-scope*="jobPosting:" i]';
+  const idAttributes = ["data-occludable-job-id","data-job-id","data-job-posting-id","data-jobid", "data-tracking-job-id"];
+  const markers = '[data-job-posting-urn], [data-view-name="job-posting-card"], [data-view-name="jobs-search-result"], [data-view-name="job-search-result"], [data-view-name="job-search-card"], [data-view-name="job-listing"], [data-entity-urn*="jobPosting" i], [data-id^="urn:li:jobPosting:" i], [data-id^="urn:li:fsd_jobPosting:" i], [data-tracking-job-id], ' + '[data-jobid], [data-entity-urn*="jobPosting" i], [data-urn*="jobPosting" i], [data-chameleon-result-urn*="jobPosting" i], [componentkey*="job" i], [data-component-key*="job" i], [data-view-tracking-scope*="jobPosting:" i]';
   const jobCards = cards + ", " + markers;
   const links = 'a[href*="/jobs/view/" i], a[href*="currentJobId=" i], a[href*="jobPostingId=" i], a[href*="jobId=" i]';
   const selector = linkedin ? links + ", " + jobCards : 'a[href*="/search-jobs-in-" i]';
@@ -26,10 +26,12 @@ async function scanJobs() {
       const id = cleanId(el.getAttribute(name));
       if (id) return id;
     }
-    for (const name of ["data-entity-urn", "data-urn", "data-chameleon-result-urn", "componentkey", "data-component-key", "data-view-tracking-scope"]) {
+    for (const name of ["data-job-posting-urn", "data-id", "data-entity-urn", "data-urn", "data-chameleon-result-urn", "componentkey", "data-component-key", "data-view-tracking-scope"]) {
       const value = el.getAttribute(name) || "";
       const ids = [...value.matchAll(/(?:jobposting|job-card|jobcard|job-search-result)[_:= -]+(\d{6,16})\b/ig)];
       if (ids.length === 1) return ids[0][1];
+      const jobKey = value.match(/(?:job[-_ ]?(?:posting|card|listing|searchresult)|job-search-job-card)[^0-9]{0,36}(\d{8,16})(?!\d)/i);
+      if (jobKey && !/\d{8,16}/.test(value.slice(jobKey.index + jobKey[0].length))) return jobKey[1];
     }
   }
   function jobTitle(card, anchor) {
@@ -113,6 +115,17 @@ async function scanJobs() {
     return pane;
   }
 
+  // Cards can be rendered as buttons. Only use the selected ID with a matching detail title.
+  function selectedJob() {
+    const id = cleanId(new URL(location.href).searchParams.get("currentJobId"));
+    const heading = document.querySelector(".job-details-jobs-unified-top-card__job-title, .jobs-details h1, h1 a[href*='/jobs/view/']");
+    if (!id || !heading) return;
+    const target = heading.matches("a") ? heading : heading.querySelector("a");
+    if (target && !target.pathname.endsWith("/" + id + "/") && !target.pathname.endsWith("/" + id)) return;
+    const title = jobTitle(heading, target);
+    if (title && !jobs.has(id)) jobs.set(id, {url:"https://www.linkedin.com/jobs/view/" + id + "/",title,applied:false});
+  }
+
   let pane = collect();
   if (linkedin && jobs.size <= 1) {
     await new Promise(resolve => setTimeout(resolve, 850));
@@ -133,6 +146,7 @@ async function scanJobs() {
     }
   }
   if (location.href !== initial) return {error: "Search changed. Scan again on the results page."};
+  if (linkedin) selectedJob();
   if (linkedin && pathname.startsWith("/jobs/search-results/")) {
     const classic = new URL("https://www.linkedin.com/jobs/search/");
     for (const [key, value] of new URL(initial).searchParams) {

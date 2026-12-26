@@ -8,3 +8,4 @@ button:hover {background:#024d3d}
 button:disabled {opacity:.65}
 a {display:block;border-top:1px solid #d2ded9;padding:11px 0;color:#005c48;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
 a:hover {text-decoration:underline}
+#browse {background:#e1f0eb;color:#005944;margin-top:8px}

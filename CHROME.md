@@ -10,3 +10,7 @@ On Linux with Google Chrome, use the project checkout with its editable install 
 The isolated scan reads rendered listing links and titles on demand. It passes canonical URLs, titles and an applied flag to the local receiver. It does not read cookies, submit applications, send CVs or run the model. The SQLite file is .aihawk/data/jobs.db. Profiles, CVs and data belong outside version control. Close the popup and reopen it if you switch tabs.
 
 To uninstall, remove the extension in Chrome and remove only the local.aihawk.scan.json file from ~/.config/google-chrome/NativeMessagingHosts. The job database is separate.
+
+### LinkedIn results with only one readable link
+
+In version 1.3.0, open **Collect as I browse** on a LinkedIn search. Select job titles in that tab, waiting for the counter to update each time. The collector watches the selected job ID and heading for up to ten minutes. It does not click, apply or navigate. Click the badge to pause or resume. Open the extension and choose **Finish and save** before refreshing, leaving the tab or timing out. Until then the collected entries are only in the tab's memory. Review the titles after saving. JobServe still uses the original one-click flow.
