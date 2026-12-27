@@ -14,3 +14,15 @@ To uninstall, remove the extension in Chrome and remove only the local.aihawk.sc
 ### LinkedIn results with only one readable link
 
 In version 1.3.0, open **Collect as I browse** on a LinkedIn search. Select job titles in that tab, waiting for the counter to update each time. The collector watches the selected job ID and heading for up to ten minutes. It does not click, apply or navigate. Click the badge to pause or resume. Open the extension and choose **Finish and save** before refreshing, leaving the tab or timing out. Until then the collected entries are only in the tab's memory. Review the titles after saving. JobServe still uses the original one-click flow.
+
+### LinkedIn Easy Apply
+
+Reload the unpacked extension and refresh any previously open LinkedIn jobs tabs. If Chrome requests site access, the helper runs only on https://www.linkedin.com/jobs/* in the top frame. Open a role from **Saved jobs** and check the AIHawk panel for an existing submission. LinkedIn's own Applied indicator can also trigger a warning. This does not prevent a manual application.
+
+Open **Easy Apply · CV & approved answers** from the popup. The master PDF comes from the cv setting in .aihawk/local.json. The current receiver supports PDFs up to 2 MiB. Approved answers are stored in .aihawk/approved.json as owner-only plaintext. Use only routine, reusable values. Avoid storing credentials, government IDs or one-time codes.
+
+Open LinkedIn Easy Apply yourself. Use **Fill approved fields** for each step. The helper can select a same-name stored CV or attach the master PDF to a recognised blank résumé upload. LinkedIn may upload the attachment as soon as it is selected. Verify the selected PDF, especially if multiple versions share a name. Check any existing answers. Only matching empty supported controls are filled. Questions without a match, custom widgets, cover letters and legal checkboxes remain manual.
+
+You control navigation and submission. A trusted Submit application click arms receipt detection for the current job for 90 seconds. Stay in the same tab until you see confirmation. The tracker records an English receipt it recognises in that job's context. A missed receipt or external application may require manual verification. Check LinkedIn before retrying. A new LinkedIn posting ID can represent a reposted role.
+
+**Application history** reads confirmed records from the local tracker. The extension stores title, company when available, time, job link, status and a short evidence label. It does not store screenshots or full application text. JobServe imports without a confirmed date show “Submission date unavailable”.

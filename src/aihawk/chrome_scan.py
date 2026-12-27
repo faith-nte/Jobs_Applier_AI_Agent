@@ -8,6 +8,7 @@ import sys
 from contextlib import closing
 from urllib.parse import urlparse
 
+from aihawk import easy_apply
 from aihawk.database import Job
 from aihawk.jobserve import HOME, reference
 from aihawk.store import Store
@@ -54,15 +55,17 @@ def saved_jobs(store):
             if verified.id != job.id:
                 continue
             title = verified.title
-            if re.fullmatch(r"Share (negative|positive) feedback", title, re.I):
+            if re.fullmatch(r"Share (negative|positive) feedback", title, re.IGNORECASE):
                 title = "Title unavailable · " + job.id.partition("-")[2]
             roles.append({"source": source, "title": title, "url": job.url})
     return roles
 
 
 def ingest(store, request):
-    if request.get("action") == "list":
-        roles = saved_jobs(store)
+    if request.get("action") in ("lookup", "confirm", "cv", "answers", "save-answers"):
+        return easy_apply.handle(store, request)
+    if request.get("action") in ("list", "history"):
+        roles = easy_apply.history(store) if request["action"] == "history" else saved_jobs(store)
         start = request.get("offset", 0)
         if type(start) is not int or start < 0:
             raise ValueError("Invalid offset")
