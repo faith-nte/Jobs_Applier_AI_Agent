@@ -11,7 +11,7 @@ def run():
         page = browser.new_page()
         html = """
         <div class="job-card-container">
-          <a href="/jobs/view/1234567890/">AI Engineer</a><time datetime="2026-12-27">Today</time></div>
+          <a href="/jobs/view/1234567890/">AI Engineer</a><span>Easy Apply</span><time datetime="2026-12-27">Today</time></div>
         <div class="job-card-container">
           <a href="/jobs/view/1234567891/">Data Engineer</a><span>Reposted 3 hours ago</span></div>
         <div class="job-card-container">
@@ -31,7 +31,25 @@ def run():
             return page.evaluate("()=>{" + code + ";return scanJobs()}")["jobs"]
 
         rows = scan("www.linkedin.com/jobs/search/")
+        assert [row["easyApply"] for row in rows] == [True, False, False, False], rows
         assert [x["posting"] for x in rows] == ["2026-12-27", "Reposted", "6 hours ago", ""], rows
+        original = html
+        html = """
+        <nav><button>Easy Apply</button></nav>
+        <div class="job-card-container">
+          <a href="/jobs/view/1234567890/">Engineer</a><button aria-label="Easy Apply to Engineer at Example">Apply now</button>
+        </div>
+        <div class="job-card-container">
+          <a href="/jobs/view/1234567891/">Consultant</a><button>Apply on company site</button>
+        </div>
+        <div class="job-card-container">
+          <a href="/jobs/view/1234567892/">AI Engineer</a><span>Easy Apply is not available</span>
+        </div>
+        """
+        roles = scan("www.linkedin.com/jobs/search/?f_AL=true")
+        assert [r["easyApply"] for r in roles] == [True, False, False]
+        assert roles[1]["external"]
+        html = original
         assert scan("uk.indeed.com/jobs?q=AI")[0]["posting"] == "Posted today"
         assert scan("www.jobserve.com/gb/en/JobListing.aspx")[0]["posting"].endswith("27 Dec 2026")
         base = Path("chrome-scan")

@@ -64,14 +64,21 @@ async function run(finish) {
       message.textContent = result.error || "No job links found. Check you’re signed in, scroll the results and try again. JobServe may need Classic View.";
       return;
     }
-    message.textContent = "Checking application history…";
-    const reply = await chrome.runtime.sendNativeMessage("local.aihawk.scan", {source:result.source, jobs:result.jobs, todayOnly:true});
+    if (result.source !== "linkedin") {
+      message.textContent = "Easy Apply only · This board does not show LinkedIn Easy Apply roles. No jobs added.";
+      return;
+    }
+    message.textContent = "Checking Easy Apply and history…";
+    const reply = await chrome.runtime.sendNativeMessage("local.aihawk.scan", {source:result.source, jobs:result.jobs, todayOnly:true,easyOnly:true});
     if (!reply.ok) {
       message.textContent = reply.error;
       return;
     }
     message.textContent = reply.total + " found · " + reply.added + " new to tracker · " +
-      reply.roles.length + " posted today and available to review (UK)";
+      reply.roles.length + " Easy Apply roles posted today (UK)";
+    if (!reply.roles.length) {
+      message.textContent += ". Check for the Easy Apply badge and a clear posting date on each card.";
+    }
     if (!finish && result.source === "linkedin" && reply.total === 1 && reply.roles.length) {
       message.textContent += ". Only one job ID detected. Use Collect as I browse to capture more roles.";
     }

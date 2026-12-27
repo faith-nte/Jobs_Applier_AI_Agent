@@ -34,7 +34,7 @@ home=Path(sys.argv[1])
 receiver.HOME=home
 with receiver.closing(receiver.Store(home/"data/jobs.db")) as store:
     if not store.get("linkedin-1234567890"):
-        receiver.ingest(store,{"source":"linkedin","jobs":[{"title":"AI Developer","url":"https://www.linkedin.com/jobs/view/1234567890/","posting":"Today"}]})
+        receiver.ingest(store,{"source":"linkedin","jobs":[{"title":"AI Developer","url":"https://www.linkedin.com/jobs/view/1234567890/","posting":"Today","easyApply":True}]})
 original=easy_apply.handle
 easy_apply.handle=lambda store, request: original(store, request, home)
 receiver.main()

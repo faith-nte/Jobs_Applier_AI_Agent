@@ -38,3 +38,7 @@ After submitting manually, select Mark applied in the saved list and confirm. Th
 ### One click removes a role from review (1.7.0)
 
 Opening a listing from an extension scan or Saved jobs moves its ID into Opened. Clicking twice or scanning again does not bring it back. The saved total covers all dates, while the filtered count covers the current selection. The listing opens normally in a new tab. Opening a role does not constitute submission. In Opened select Restore to undo a mistaken click, or Mark applied after applying manually. Confirmed applications stay in history. Older static HTML exports and links opened independently of the tracker do not generate click events in the extension.
+
+### Easy Apply only (1.8.0)
+
+This checkout's extension now limits the review queue to LinkedIn listings with an Easy Apply badge or matching application control. The popup also requires today's UK publication evidence. The date selector can show older verified Easy Apply listings. Previous scans did not capture the badge; rescan matching listings manually to verify them and refresh the posting date. A reference without badge evidence is excluded. Previously opened or submitted references remain outside the queue. A job showing an external application control loses eligibility. JobServe and Indeed roles are excluded while this preference is active. No searches or applications run automatically.

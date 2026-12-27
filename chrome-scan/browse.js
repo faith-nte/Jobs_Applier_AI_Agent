@@ -49,6 +49,7 @@ function browseJobs(action) {
     }
     if (jobs.size < 200 || jobs.has(id)) {
       jobs.set(id,{url:"https://www.linkedin.com/jobs/view/" + id + "/",title,
+        ...(detailId === id ? globalThis.aihawkMethod?.(root,id,true) : {}),
         posting:globalThis.aihawkPosting?.(root,true), applied:Boolean(root.querySelector(".jobs-s-apply [data-applied=true]"))});
     }
     badge.textContent = "AIHawk · " + jobs.size + " collected · Open extension to save";

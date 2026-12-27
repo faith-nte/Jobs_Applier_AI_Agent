@@ -177,6 +177,12 @@
     fill.disabled = true;
     try {
       const check = await local("lookup",{ref:job.ref});
+      if (check.easyApply === false) {
+        job.notToday = true;
+        fill.hidden = true;
+        message.textContent = "Easy Apply unverified. Rescan the LinkedIn listing first.";
+        return;
+      }
       if (check.today && check.posted !== check.today) {
         job.notToday = true;
         fill.hidden = true;
@@ -264,9 +270,10 @@
         const result = await local("lookup",{ref:job.ref});
         if (active !== job || pending) return;
         job.ready = true;
-        job.notToday = result.today && result.posted !== result.today;
+        job.notToday = result.easyApply === false || (result.today && result.posted !== result.today);
         job.blocked = result.blocked || alreadyApplied();
         message.textContent = job.blocked ? "Already applied or pending verification. Check history." :
+          result.easyApply === false ? "Easy Apply not verified. Scan the badged listing first." :
           job.notToday ? "Date outside today or unknown. Rescan a dated listing before using the helper." :
           "Open Easy Apply. You control the final submission.";
       } catch {

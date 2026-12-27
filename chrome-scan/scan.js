@@ -119,7 +119,10 @@ async function scanJobs() {
         const container = linkedin ? card : node.closest("tr, article, li, .jobListItem, .jobListRow, [data-job-id]") || node.parentElement;
         const single = container && (linkedin || container.querySelectorAll(selector).length <= 1);
         const posting = single && globalThis.aihawkPosting?.(container);
-        jobs.set(id, {url, posting:posting || prior?.posting || "", title: prior?.title || title, applied: applied || Boolean(prior?.applied)});
+        const method = linkedin ? globalThis.aihawkMethod?.(card,id) : null;
+        const external = Boolean(method?.external || prior?.external);
+        const easyApply = !external && Boolean(method?.easyApply || prior?.easyApply);
+        jobs.set(id, {url, easyApply, external, posting:posting || prior?.posting || "", title: prior?.title || title, applied: applied || Boolean(prior?.applied)});
         if (jobs.size >= 200) return pane;
         if (linkedin && !pane) {
           for (let parent = card.parentElement; parent; parent = parent.parentElement) {
@@ -144,7 +147,15 @@ async function scanJobs() {
     const target = heading.matches("a") ? heading : heading.querySelector("a");
     if (target && !target.pathname.endsWith("/" + id + "/") && !target.pathname.endsWith("/" + id)) return;
     const title = jobTitle(heading, target);
-    if (title && !jobs.has(id)) jobs.set(id, {url:"https://www.linkedin.com/jobs/view/" + id + "/",title,applied:false});
+    if (title && target) {
+      const current = heading.closest(".jobs-details, .jobs-search__job-details--container, [data-view-name=job-details]") || heading.parentElement;
+      const method = globalThis.aihawkMethod?.(current,id,true);
+      const stored = jobs.get(id);
+      if (stored) {
+        if (method?.external) {stored.external = true;stored.easyApply = false;}
+        if (method?.easyApply && !stored.external) stored.easyApply = true;
+      } else jobs.set(id, {url:"https://www.linkedin.com/jobs/view/" + id + "/",title,applied:false, ...method});
+    }
   }
 
   let pane = collect();

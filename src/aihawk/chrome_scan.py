@@ -43,13 +43,31 @@ def listing(source, row):
     return Job(source + "-" + ref, "", title, "", url, url, "")
 
 
-def saved_jobs(store, opened=False):
+def easy_ids(store):
+    store._db.execute("CREATE TABLE IF NOT EXISTS board_easy_apply (id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE)")
+    return {row[0] for row in store._db.execute("SELECT id FROM board_easy_apply")}
+
+
+def update_methods(store, methods):
+    """Keep positive evidence across sparse rescans. Explicit external or applied wins."""
+    with store._db:
+        for key, value in methods.items():
+            if value:
+                store._db.execute("INSERT OR IGNORE INTO board_easy_apply(id) SELECT id FROM jobs WHERE id=?", (key,))
+            else:
+                store._db.execute("DELETE FROM board_easy_apply WHERE id=?", (key,))
+
+
+def saved_jobs(store, opened=False, easy_only=True):
+    verified_ids = easy_ids(store) if not opened and easy_only else set()
     dates = postings.dates(store)
     roles = []
     stages = ("opened",) if opened else ("new", "shortlisted", "scored")
     for status in stages:
         for entry in reversed(store.with_status(status)):
             job = entry.job
+            if easy_only and not opened and job.id not in verified_ids:
+                continue
             source = job.id.partition("-")[0]
             if source not in ("linkedin", "jobserve", "indeed"):
                 continue
@@ -71,15 +89,20 @@ def ingest(store, request):
         result = easy_apply.handle(store, request)
         result["posted"] = postings.dates(store).get("linkedin-" + request["ref"])
         result["today"] = postings.day(postings.now())
+        result["easyApply"] = "linkedin-" + request["ref"] in easy_ids(store)
         return result
-    if request.get("action") in ("open-job","restore-job"):
+    if request.get("action") in ("open-job", "restore-job"):
         return postings.review(store, request)
     if request.get("action") == "mark-applied":
         return postings.mark(store, request)
     if request.get("action") in ("lookup", "confirm", "cv", "answers", "save-answers"):
         return easy_apply.handle(store, request)
-    if request.get("action") in ("list", "history","opened"):
-        roles = easy_apply.history(store) if request["action"] == "history" else saved_jobs(store, opened=request["action"] == "opened")
+    if request.get("action") in ("list", "history", "opened"):
+        roles = (
+            easy_apply.history(store)
+            if request["action"] == "history"
+            else saved_jobs(store, opened=request["action"] == "opened", easy_only=request.get("easyOnly") is True)
+        )
         start = request.get("offset", 0)
         if type(start) is not int or start < 0:
             raise ValueError("Invalid offset")
@@ -91,15 +114,30 @@ def ingest(store, request):
     jobs = {}
     applied = set()
     labels = {}
+    methods = {}
     for row in rows:
         job = listing(request.get("source"), row)
         jobs.setdefault(job.id, job)
+        if request.get("source") == "linkedin":
+            if row.get("easyApply") is True:
+                methods.setdefault(job.id, True)
+            if row.get("external") is True or row.get("applied") is True:
+                methods[job.id] = False
         if row.get("posting"):
             labels[job.id] = row["posting"]
         if row.get("applied") is True:
             applied.add(job.id)
-    candidates = [job for key, job in jobs.items() if key not in applied]
+    easy_only = request.get("easyOnly") is True
+    eligible = easy_ids(store) if easy_only or methods else set()
+    for key, value in methods.items():
+        if value:
+            eligible.add(key)
+        else:
+            eligible.discard(key)
+    candidates = [job for key, job in jobs.items() if key not in applied and (not easy_only or key in eligible)]
     added = store.add_all(candidates) if candidates else 0
+    if methods:
+        update_methods(store, methods)
     observed = postings.now()
     today = postings.day(observed)
     if labels:
@@ -139,6 +177,8 @@ def main():
     os.umask(0o077)
     try:
         request = receive(sys.stdin.buffer)
+        # Also enforce the queue preference for older popups and open tabs.
+        request["easyOnly"] = True
         with closing(Store(HOME / "data/jobs.db")) as store:
             response = ingest(store, request)
     except (ValueError, TypeError):

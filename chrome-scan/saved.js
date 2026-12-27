@@ -11,6 +11,10 @@ const host = "local.aihawk.scan";
 const boards = {linkedin:"LinkedIn",jobserve:"JobServe",indeed:"Indeed UK"};
 const day = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/London"}).format(new Date());
 let currentDay = day();
+if (!historyMode && !openedMode && !snapshot) {
+  document.querySelector("h1").textContent = "Easy Apply jobs";
+  board.hidden = true;
+}
 if (snapshot) document.querySelector("#views")?.remove();
 if (openedMode) {
   document.querySelector("h1").textContent = "Opened jobs";
@@ -84,6 +88,9 @@ function render() {
   if (!historyMode && !snapshot) {
     statusText.textContent = (openedMode ? "Opened" : "Saved") + " · " + jobs.length + " total · " + statusText.textContent;
   }
+  if (!historyMode && !openedMode && !jobs.length) {
+    statusText.textContent = "0 total · No verified Easy Apply jobs saved. Rescan LinkedIn with the Easy Apply filter on. Older scans have no badge data.";
+  }
   list.replaceChildren();
   for (const row of rows) {
     const target = new URL(row.url);
@@ -132,7 +139,7 @@ async function reloadRows() {
   const next = [];
   const action = historyMode ? "history" : openedMode ? "opened" : "list";
   while (true) {
-    const reply = await chrome.runtime.sendNativeMessage(host, {action,offset:next.length});
+    const reply = await chrome.runtime.sendNativeMessage(host, {action,offset:next.length,easyOnly:true});
     if (!reply.ok) throw new Error(reply.error);
     next.push(...reply.roles);
     if (!reply.roles.length || next.length >= reply.total) break;
