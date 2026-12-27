@@ -95,13 +95,15 @@ def ingest(store, request):
         return postings.review(store, request)
     if request.get("action") == "mark-applied":
         return postings.mark(store, request)
+    if request.get("action") == "confirm" and "linkedin-" + str(request.get("ref")) not in easy_ids(store):
+        raise ValueError("Please scan the Easy Apply role first")
     if request.get("action") in ("lookup", "confirm", "cv", "answers", "save-answers"):
         return easy_apply.handle(store, request)
     if request.get("action") in ("list", "history", "opened"):
         roles = (
             easy_apply.history(store)
             if request["action"] == "history"
-            else saved_jobs(store, opened=request["action"] == "opened", easy_only=request.get("easyOnly") is True)
+            else saved_jobs(store, opened=request["action"] == "opened", easy_only=True)
         )
         start = request.get("offset", 0)
         if type(start) is not int or start < 0:
@@ -127,14 +129,9 @@ def ingest(store, request):
             labels[job.id] = row["posting"]
         if row.get("applied") is True:
             applied.add(job.id)
-    easy_only = request.get("easyOnly") is True
-    eligible = easy_ids(store) if easy_only or methods else set()
-    for key, value in methods.items():
-        if value:
-            eligible.add(key)
-        else:
-            eligible.discard(key)
-    candidates = [job for key, job in jobs.items() if key not in applied and (not easy_only or key in eligible)]
+    # A caller cannot disable the Easy Apply gate or infer it from a search filter.
+    easy_ids(store)
+    candidates = [job for key, job in jobs.items() if key not in applied and methods.get(key) is True]
     added = store.add_all(candidates) if candidates else 0
     if methods:
         update_methods(store, methods)
@@ -177,8 +174,6 @@ def main():
     os.umask(0o077)
     try:
         request = receive(sys.stdin.buffer)
-        # Also enforce the queue preference for older popups and open tabs.
-        request["easyOnly"] = True
         with closing(Store(HOME / "data/jobs.db")) as store:
             response = ingest(store, request)
     except (ValueError, TypeError):

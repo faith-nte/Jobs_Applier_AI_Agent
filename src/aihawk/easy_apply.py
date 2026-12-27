@@ -101,7 +101,7 @@ def handle(store, request, home=HOME):
 
 
 def history(store):
-    return [
+    confirmed = [
         {
             "source": row.job.id.partition("-")[0],
             "title": row.job.title,
@@ -112,3 +112,19 @@ def history(store):
         for row in store.sent()
         if row.status == "submitted" and row.job.id.startswith(("linkedin-", "jobserve-", "indeed-"))
     ]
+
+    click_times = dict(store._db.execute("SELECT id,updated FROM jobs WHERE status='applied'"))
+    clicked = [
+        {
+            "source": row.job.id.partition("-")[0],
+            "id": row.job.id,
+            "byClick": True,
+            "title": row.job.title,
+            "url": row.job.url,
+            "company": row.job.company,
+            "date": click_times[row.job.id],
+        }
+        for row in store.with_status("applied")
+        if row.job.id.startswith("linkedin-")
+    ]
+    return sorted(confirmed + clicked, key=lambda item: item["date"] or "", reverse=True)

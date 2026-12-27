@@ -94,7 +94,7 @@ async function run(finish) {
           chrome.runtime.sendMessage({action:"open-job",id:job.id}).then(result=>{
             if (!result?.ok) throw new Error("Could not record opening.");
             link.remove();
-            message.textContent = roles.querySelectorAll("a[data-role]").length + " left in this scan";
+            message.textContent = roles.querySelectorAll("a[data-role]").length + " left in this scan · Applied by click";
           }).catch(()=>{message.textContent="Opening could not be recorded. Check Saved jobs.";});
         };
         link.dataset.role = job.id;

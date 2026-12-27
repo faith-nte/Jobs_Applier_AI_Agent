@@ -90,7 +90,7 @@ def validated_id(store, request):
 
 
 def review(store, request):
-    """Move one saved posting out of the queue, preserving its previous stage."""
+    """A click means applied locally. Only a manual confirmation or receipt means submitted."""
     key = validated_id(store, request)
     db = store._db
     db.execute("""CREATE TABLE IF NOT EXISTS board_opened (
@@ -105,14 +105,14 @@ def review(store, request):
                 (key,),
             )
             db.execute(
-                """UPDATE jobs SET status='opened',updated=?
+                """UPDATE jobs SET status='applied',updated=?
                         WHERE id=? AND status IN ('new','shortlisted','scored')""",
                 (stamp, key),
             )
         else:
             db.execute(
                 """UPDATE jobs SET status=(SELECT previous FROM board_opened WHERE id=?),updated=?
-                        WHERE id=? AND status='opened' AND EXISTS(SELECT 1 FROM board_opened WHERE id=?)""",
+                        WHERE id=? AND status='applied' AND EXISTS(SELECT 1 FROM board_opened WHERE id=?)""",
                 (key, stamp, key, key),
             )
             db.execute("DELETE FROM board_opened WHERE id=?", (key,))
@@ -128,7 +128,7 @@ def mark(store, request):
         result = store._db.execute(
             """UPDATE jobs SET status='submitted',sent_at=?,updated=?,final_url=url,
             verdict='submitted',verdict_evidence='Marked applied by user'
-            WHERE id=? AND status IN ('new','shortlisted','scored','opened')""",
+            WHERE id=? AND status IN ('new','shortlisted','scored','applied')""",
             (stamp, stamp, key),
         )
     return {"ok": True, "marked": result.rowcount == 1}

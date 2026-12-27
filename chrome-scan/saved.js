@@ -49,7 +49,7 @@ async function review(row, restore) {
     }
     removeRole(row.id);
     changes?.postMessage("refresh");
-    statusText.textContent = (restore ? "Restored to saved jobs · " : "Moved to Opened · ") + statusText.textContent;
+    statusText.textContent = (restore ? "Restored to saved jobs · " : "Applied by click · ") + statusText.textContent;
   } catch (error) {
     statusText.textContent = "Could not update the list. " + error.message;
   } finally {
@@ -63,7 +63,8 @@ async function mark(row, button) {
   try {
     const result = await chrome.runtime.sendNativeMessage(host,{action:"mark-applied",id:row.id});
     if (!result.ok || !result.marked) throw new Error("Check the application history before retrying.");
-    removeRole(row.id);
+    if (historyMode) await reloadRows();
+    else removeRole(row.id);
     changes?.postMessage("refresh");
     statusText.textContent = "Marked as applied · " + statusText.textContent;
   } catch (error) {
@@ -82,7 +83,7 @@ function render() {
     return (job.title + " " + (job.company || "")).toLowerCase().includes(query);
   });
   const unavailable = jobs.filter(row=>!row.posted).length;
-  statusText.textContent = historyMode ? rows.length + " confirmed applications" :
+  statusText.textContent = historyMode ? rows.length + " applications · " + rows.filter(r => r.byClick).length + " marked by click" :
     age.value === "today" ? rows.length + " posted today · " + currentDay + " (UK) · " + unavailable + " without a verified date across all boards" :
       rows.length + " roles · Check the posting date before applying";
   if (!historyMode && !snapshot) {
@@ -105,7 +106,7 @@ function render() {
     const details = document.createElement("small");
     const stamp = historyMode ? (row.date ? new Date(row.date).toLocaleString("en-GB",{timeZone:"Europe/London"}) : "Submission date unavailable")
       : (row.posted ? "Posted " + row.posted : "Posting date unknown");
-    details.textContent = [row.company,stamp].filter(Boolean).join(" · ");
+    details.textContent = [historyMode ? (row.byClick ? "Applied by click" : "Confirmed submission") : "",row.company,stamp].filter(Boolean).join(" · ");
     title.append(details);
     const label = document.createElement("small");
     label.textContent = boards[row.source] + " ↗";
@@ -119,15 +120,15 @@ function render() {
       link.addEventListener("auxclick", open);
     }
     line.append(link);
-    if (!historyMode && !snapshot && row.id) {
-      if (openedMode) {
+    if ((!historyMode || row.byClick) && !snapshot && row.id) {
+      if (openedMode || row.byClick) {
         const restore = document.createElement("button");
         restore.textContent = "Restore";
         restore.onclick = () => review(row, true);
         line.append(restore);
       }
       const button = document.createElement("button");
-      button.innerText = "Mark applied";
+      button.innerText = row.byClick ? "Confirm submission" : "Mark applied";
       button.onclick = () => mark(row, button);
       line.append(button);
     }

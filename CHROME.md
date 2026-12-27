@@ -42,3 +42,9 @@ Opening a listing from an extension scan or Saved jobs moves its ID into Opened.
 ### Easy Apply only (1.8.0)
 
 This checkout's extension now limits the review queue to LinkedIn listings with an Easy Apply badge or matching application control. The popup also requires today's UK publication evidence. The date selector can show older verified Easy Apply listings. Previous scans did not capture the badge; rescan matching listings manually to verify them and refresh the posting date. A reference without badge evidence is excluded. Previously opened or submitted references remain outside the queue. A job showing an external application control loses eligibility. JobServe and Indeed roles are excluded while this preference is active. No searches or applications run automatically.
+
+### Click tracking and clean imports (1.9.0)
+
+Opening a job link in the extension popup or Saved jobs sets its local status to applied and removes it from the queue. The history view distinguishes Applied by click from actual submissions. Restore undoes a mistaken click. Confirm submission upgrades the same record after a manual application, and a matching LinkedIn receipt can also upgrade it. Reopening a link in history never adds a second application. This does not submit a form.
+
+The native receiver rejects new scan records without an explicit LinkedIn Easy Apply badge or matched Easy Apply control. External and previously applied signals override positive evidence. Today's UK filter still determines which verified records appear by default. New confirmation messages require a tracked Easy Apply reference. CV and approved answers are stored separately from the job database.

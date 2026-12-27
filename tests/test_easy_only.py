@@ -14,10 +14,11 @@ def test_preference_only_shows_verified_easy_apply(tmp_path):
     with closing(Store(path)) as store:
         ingest(store, {"source": "linkedin", "jobs": [job]})
         assert ingest(store, queue)["total"] == 0
+        assert store.get("linkedin-2345678901") is None
         assert not ingest(store, dict(request, jobs=[dict(job, easyApply="true"), external]))["roles"]
         result = ingest(store, dict(request, jobs=[verified, external]))
         assert len(result["roles"]) == 1
-        assert result["added"] == 0
+        assert result["added"] == 1
         assert store.get("linkedin-2345678902") is None
     with closing(Store(path)) as store:
         assert ingest(store, queue)["total"] == 1

@@ -82,19 +82,20 @@ receiver.main()
         listing.value.close()
         tracker.reload()
         tracker.get_by_text("0 total", exact=False).wait_for()
-        tracker.goto(base + "saved.html#opened")
+        tracker.goto(base + "saved.html#history")
+        tracker.get_by_text("Applied by click", exact=False).wait_for()
         tracker.get_by_text("Restore", exact=True).click()
         tracker.locator("article").first.wait_for(state="detached")
         tracker.goto(base + "saved.html", timeout=4000)
         role.first.wait_for()
         assert role.count() == 1
-        print("Queue count, application tab, persistence, Opened view and restore passed")
+        print("Queue count, application tab, persistence, Applied by click view and restore passed")
         popup = ctx.new_page()
         popup.goto(base + "popup.html")
         response = popup.evaluate("""async () => chrome.runtime.sendMessage({
            action:"open-job",id:"linkedin-1234567890"
         })""")
-        assert response["ok"] and response["status"] == "opened"
+        assert response["ok"] and response["status"] == "applied"
         popup.close()
         tracker.reload()
         tracker.get_by_text("0 total", exact=False).wait_for()
@@ -107,7 +108,7 @@ receiver.main()
         def history():
             return worker.evaluate("async()=>await chrome.runtime.sendNativeMessage('local.aihawk.scan',{action:'history'})")
 
-        assert history()["total"] == 0
+        assert history()["total"] == 1 and history()["roles"][0]["byClick"]
         # The helper's closed shadow root is intentionally inaccessible to the page.
         page.locator("aside").wait_for()
         page.wait_for_timeout(1200)
@@ -124,14 +125,15 @@ receiver.main()
         assert page.locator("input[type=radio]").is_checked()
         assert page.locator("[name=resume]").evaluate("e=>e.files[0].size") == 500005
         assert page.locator("[name=letter]").evaluate("e=>e.files.length") == 0
-        assert history()["total"] == 0
+        assert history()["total"] == 1 and history()["roles"][0]["byClick"]
         print("Real extension and local host: test fields and multi-part CV passed")
         page.get_by_role("button", name="Submit application").click()
-        assert history()["total"] == 0
+        assert history()["total"] == 1 and history()["roles"][0]["byClick"]
         page.locator("[role=dialog]").evaluate("e=>e.innerHTML = '<h2>Application sent to Sample.</h2>'")
         page.wait_for_timeout(1300)
         result = history()
         assert result["total"] == 1 and result["roles"][0]["url"] == origin
+        assert not result["roles"][0].get("byClick")
         assert result["roles"][0]["date"] and result["roles"][0]["company"] == "Sample"
         page.reload()
         page.locator("aside").wait_for()

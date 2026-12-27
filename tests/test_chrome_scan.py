@@ -10,7 +10,7 @@ from aihawk.store import Store
 
 
 def batch(*jobs):
-    return {"source": "linkedin", "jobs": list(jobs)}
+    return {"source": "linkedin", "jobs": [dict(row,easyApply=True) for row in jobs]}
 
 
 def test_scan_dedupe_and_history(tmp_path):
