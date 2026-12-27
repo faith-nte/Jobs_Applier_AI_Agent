@@ -5,8 +5,26 @@ async function scanJobs() {
     && /^\/jobs\/(search|search-results|collections)(\/|$)/i.test(pathname);
   const jobserve = ["www.jobserve.com", "jobserve.com"].includes(hostname)
     && /^\/gb\/en\/Job(Listing|Search)\.aspx$/i.test(pathname);
-  if (protocol !== "https:" || !(linkedin || jobserve)) {
-    return {error: "Open a LinkedIn Jobs search or a JobServe UK results page first."};
+  const indeed = hostname === "uk.indeed.com" && /^\/jobs\/?$/i.test(pathname);
+  if (protocol !== "https:" || !(linkedin || jobserve || indeed)) {
+    return {error:"Open a LinkedIn, Indeed UK or JobServe UK search page first."};
+  }
+  if (indeed) {
+    const rows = new Map();
+    for (const link of document.querySelectorAll('a[data-jk], a[href*="jk="]')) {
+      if (!link.getClientRects().length) continue;
+      const href = new URL(link.href);
+      if (href.origin !== location.origin) continue;
+      const id = link.dataset.jk || href.searchParams.get("jk");
+      const card = link.closest(".job_seen_beacon, .cardOutline, [data-testid=job-card], li") || link.closest(".resultContent");
+      if (!card || !/^[a-f0-9]{16}$/.test(id || "")) continue;
+      const title = (card.querySelector("h2, .jobTitle")?.innerText || link.innerText || "").trim().split("\n")[0];
+      if (!title) continue;
+      rows.set(id, {url:"https://uk.indeed.com/viewjob?jk="+id,title,
+        posting: globalThis.aihawkPosting?.(card), applied:/^Applied$/im.test(card.innerText)});
+      if (rows.size >= 200) break;
+    }
+    return {source:"indeed",jobs:[...rows.values()]};
   }
 
   const jobs = new Map();
@@ -98,7 +116,10 @@ async function scanJobs() {
         const applied = linkedin && [card, ...card.querySelectorAll("span, li, time, small, footer, div")]
           .some(el => /^Applied(?:\s+\d+\s*\w+\s+ago)?$/i.test(el.innerText?.trim() || ""));
         const prior = jobs.get(id);
-        jobs.set(id, {url, title: prior?.title || title, applied: applied || Boolean(prior?.applied)});
+        const container = linkedin ? card : node.closest("tr, article, li, .jobListItem, .jobListRow, [data-job-id]") || node.parentElement;
+        const single = container && (linkedin || container.querySelectorAll(selector).length <= 1);
+        const posting = single && globalThis.aihawkPosting?.(container);
+        jobs.set(id, {url, posting:posting || prior?.posting || "", title: prior?.title || title, applied: applied || Boolean(prior?.applied)});
         if (jobs.size >= 200) return pane;
         if (linkedin && !pane) {
           for (let parent = card.parentElement; parent; parent = parent.parentElement) {

@@ -103,12 +103,12 @@ def handle(store, request, home=HOME):
 def history(store):
     return [
         {
-            "source": "linkedin" if row.job.id.startswith("linkedin-") else "jobserve",
+            "source": row.job.id.partition("-")[0],
             "title": row.job.title,
             "url": row.job.url,
             "company": row.job.company,
             "date": row.proof.at,
         }
         for row in store.sent()
-        if row.status == "submitted" and row.job.id.startswith(("linkedin-", "jobserve-"))
+        if row.status == "submitted" and row.job.id.startswith(("linkedin-", "jobserve-", "indeed-"))
     ]

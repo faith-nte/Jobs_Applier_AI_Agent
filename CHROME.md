@@ -26,3 +26,11 @@ Open LinkedIn Easy Apply yourself. Use **Fill approved fields** for each step. T
 You control navigation and submission. A trusted Submit application click arms receipt detection for the current job for 90 seconds. Stay in the same tab until you see confirmation. The tracker records an English receipt it recognises in that job's context. A missed receipt or external application may require manual verification. Check LinkedIn before retrying. A new LinkedIn posting ID can represent a reposted role.
 
 **Application history** reads confirmed records from the local tracker. The extension stores title, company when available, time, job link, status and a short evidence label. It does not store screenshots or full application text. JobServe imports without a confirmed date show “Submission date unavailable”.
+
+### Manual scans and UK posting dates (1.6.0)
+
+Reload the extension once in chrome://extensions and refresh open search tabs. Scan results yourself on LinkedIn Jobs, Indeed UK (/jobs) and JobServe UK Classic. No search or submission is scheduled. The extension saves listings locally but only shows today's eligible results in the popup and the default review list. The date changes at midnight in Europe/London. The previous 24 hours can include yesterday's roles.
+
+A rescan can add a missing date to an existing reference. Publication dates are taken from listing timestamps, explicit posting labels and unambiguous relative ages. A relative age that could straddle midnight, missing dates and explicit reposts are left out of today's results. Date unknown and All saved jobs remain available for audit. The LinkedIn form helper stays hidden for roles without today's posting evidence. Application history still records detected receipts.
+
+After submitting manually, select Mark applied in the saved list and confirm. This only changes the local record. A repeated scan will not reopen a submitted reference. The recorded time is the time you marked the job. The history view is separate from the review queue. The extension cannot prevent applications submitted independently on an employer's site.

@@ -177,6 +177,12 @@
     fill.disabled = true;
     try {
       const check = await local("lookup",{ref:job.ref});
+      if (check.today && check.posted !== check.today) {
+        job.notToday = true;
+        fill.hidden = true;
+        message.textContent = "Posting date is older or unknown. Check the listing.";
+        return;
+      }
       if (check.blocked) {
         job.blocked = true;
         fill.hidden = true;
@@ -258,8 +264,10 @@
         const result = await local("lookup",{ref:job.ref});
         if (active !== job || pending) return;
         job.ready = true;
+        job.notToday = result.today && result.posted !== result.today;
         job.blocked = result.blocked || alreadyApplied();
         message.textContent = job.blocked ? "Already applied or pending verification. Check history." :
+          job.notToday ? "Date outside today or unknown. Rescan a dated listing before using the helper." :
           "Open Easy Apply. You control the final submission.";
       } catch {
         if (active === job) message.textContent = "Tracker unavailable. Refresh to retry.";
@@ -271,7 +279,7 @@
         message.textContent = "LinkedIn shows Applied. Check your history.";
       }
       const currentForm = dialog();
-      fill.hidden = active.blocked || !matchesForm(currentForm,job);
+      fill.hidden = active.blocked || active.notToday || !matchesForm(currentForm,job);
       uploadHint.hidden = fill.hidden || !currentForm?.querySelector('input[type=file]');
       if (!uploadHint.hidden) uploadHint.style.display = "block";
       else uploadHint.style.display = "none";

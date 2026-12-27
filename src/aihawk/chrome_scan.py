@@ -8,7 +8,7 @@ import sys
 from contextlib import closing
 from urllib.parse import urlparse
 
-from aihawk import easy_apply
+from aihawk import easy_apply, postings
 from aihawk.database import Job
 from aihawk.jobserve import HOME, reference
 from aihawk.store import Store
@@ -29,6 +29,9 @@ def listing(source, row):
     if source == "linkedin":
         match = re.fullmatch(r"https://www\.linkedin\.com/jobs/view/([0-9]{6,16})/", url)
         ref = match[1] if match else None
+    elif source == "indeed":
+        match = re.fullmatch(r"https://uk\.indeed\.com/viewjob\?jk=([0-9a-f]{16})", url)
+        ref = match[1] if match else None
     elif source == "jobserve":
         ref = reference(url)
         if urlparse(url).query or urlparse(url).fragment:
@@ -41,12 +44,13 @@ def listing(source, row):
 
 
 def saved_jobs(store):
+    dates = postings.dates(store)
     roles = []
     for status in ("new", "shortlisted", "scored"):
         for entry in reversed(store.with_status(status)):
             job = entry.job
             source = job.id.partition("-")[0]
-            if source not in ("linkedin", "jobserve"):
+            if source not in ("linkedin", "jobserve", "indeed"):
                 continue
             try:
                 verified = listing(source, {"title": job.title, "url": job.url})
@@ -57,11 +61,18 @@ def saved_jobs(store):
             title = verified.title
             if re.fullmatch(r"Share (negative|positive) feedback", title, re.IGNORECASE):
                 title = "Title unavailable · " + job.id.partition("-")[2]
-            roles.append({"source": source, "title": title, "url": job.url})
+            roles.append({"source": source, "title": title, "url": job.url, "id": job.id, "posted": dates.get(job.id)})
     return roles
 
 
 def ingest(store, request):
+    if request.get("action") == "lookup":
+        result = easy_apply.handle(store, request)
+        result["posted"] = postings.dates(store).get("linkedin-" + request["ref"])
+        result["today"] = postings.day(postings.now())
+        return result
+    if request.get("action") == "mark-applied":
+        return postings.mark(store, request)
     if request.get("action") in ("lookup", "confirm", "cv", "answers", "save-answers"):
         return easy_apply.handle(store, request)
     if request.get("action") in ("list", "history"):
@@ -76,18 +87,31 @@ def ingest(store, request):
         raise ValueError("Invalid batch")
     jobs = {}
     applied = set()
+    labels = {}
     for row in rows:
         job = listing(request.get("source"), row)
         jobs.setdefault(job.id, job)
+        if row.get("posting"):
+            labels[job.id] = row["posting"]
         if row.get("applied") is True:
             applied.add(job.id)
     candidates = [job for key, job in jobs.items() if key not in applied]
     added = store.add_all(candidates) if candidates else 0
+    observed = postings.now()
+    today = postings.day(observed)
+    if labels:
+        postings.save_dates(store, labels, observed)
+    dates = postings.dates(store)
     roles = []
     for job in candidates:
         existing = store.get(job.id)
         if existing and existing.status in {"new", "shortlisted", "scored"}:
-            roles.append({"title": job.title, "url": job.url})
+            output = {"title": job.title, "url": job.url}
+            if request.get("todayOnly"):
+                if dates.get(job.id) != today:
+                    continue
+                output["posted"] = today
+            roles.append(output)
     return {"ok": True, "total": len(jobs), "added": added, "skipped": len(jobs) - len(roles), "roles": roles}
 
 

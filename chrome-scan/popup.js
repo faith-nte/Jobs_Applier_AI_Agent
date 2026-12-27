@@ -4,6 +4,9 @@ const roles = document.querySelector("#roles");
 const browse = document.querySelector("#browse");
 async function inTab(func, ...args) {
   const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
+  if (func === scanJobs || (func === browseJobs && args[0] === "start")) {
+    await chrome.scripting.executeScript({target:{tabId:tab.id}, files:["posting.js"]});
+  }
   const [injection] = await chrome.scripting.executeScript({target:{tabId:tab.id}, func, args});
   return injection.result;
 }
@@ -62,14 +65,14 @@ async function run(finish) {
       return;
     }
     message.textContent = "Checking application history…";
-    const reply = await chrome.runtime.sendNativeMessage("local.aihawk.scan", {source:result.source, jobs:result.jobs});
+    const reply = await chrome.runtime.sendNativeMessage("local.aihawk.scan", {source:result.source, jobs:result.jobs, todayOnly:true});
     if (!reply.ok) {
       message.textContent = reply.error;
       return;
     }
-    message.textContent = reply.total + " found · " + reply.added + " new · " +
-      reply.skipped + " skipped · " + reply.roles.length + " to review";
-    if (!finish && result.source === "linkedin" && reply.total === 1) {
+    message.textContent = reply.total + " found · " + reply.added + " new to tracker · " +
+      reply.roles.length + " posted today and available to review (UK)";
+    if (!finish && result.source === "linkedin" && reply.total === 1 && reply.roles.length) {
       message.textContent += ". Only one job ID detected. Use Collect as I browse to capture more roles.";
     }
     for (const job of reply.roles) {
