@@ -81,6 +81,19 @@ async function run(finish) {
       link.href = job.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
+      if (job.id) {
+        const opened = event => {
+          if (event.defaultPrevented || event.button > 1 || event.altKey) return;
+          chrome.runtime.sendMessage({action:"open-job",id:job.id}).then(result=>{
+            if (!result?.ok) throw new Error("Could not record opening.");
+            link.remove();
+            message.textContent = roles.querySelectorAll("a[data-role]").length + " left in this scan";
+          }).catch(()=>{message.textContent="Opening could not be recorded. Check Saved jobs.";});
+        };
+        link.dataset.role = job.id;
+        link.addEventListener("click", opened);
+        link.addEventListener("auxclick", opened);
+      }
       roles.append(link);
     }
   } catch (error) {

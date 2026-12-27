@@ -56,9 +56,50 @@ receiver.main()
         env={**os.environ, "HOME": folder, "XDG_CONFIG_HOME": folder},
         args=["--disable-extensions-except=" + str(extension), "--load-extension=" + str(extension)],
     ) as ctx:
-        ctx.route("**/*", lambda r: r.fulfill(content_type="text/html", body=fixture))
+        ctx.route(
+            "**/*",
+            lambda r: (
+                r.fulfill(content_type="text/html", body=fixture)
+                if r.request.url.startswith("https://www.linkedin.com/")
+                else r.continue_()
+                if r.request.url.startswith("chrome-extension://")
+                else r.abort()
+            ),
+        )
         worker = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker", timeout=6000)
         assert worker.url.startswith(config["allowed_origins"][0])
+        tracker = ctx.new_page()
+        tracker.set_default_timeout(4500)
+        base = config["allowed_origins"][0]
+        tracker.goto(base + "saved.html", timeout=4000)
+        role = tracker.locator("section a")
+        role.first.wait_for()
+        assert role.count() == 1
+        with tracker.expect_popup(timeout=3800) as listing:
+            role.first.click()
+        role.first.wait_for(state="detached")
+        assert "0 total" in tracker.locator("p").inner_text()
+        listing.value.close()
+        tracker.reload()
+        tracker.get_by_text("0 total", exact=False).wait_for()
+        tracker.goto(base + "saved.html#opened")
+        tracker.get_by_text("Restore", exact=True).click()
+        tracker.locator("article").first.wait_for(state="detached")
+        tracker.goto(base + "saved.html", timeout=4000)
+        role.first.wait_for()
+        assert role.count() == 1
+        print("Queue count, application tab, persistence, Opened view and restore passed")
+        popup = ctx.new_page()
+        popup.goto(base + "popup.html")
+        response = popup.evaluate("""async () => chrome.runtime.sendMessage({
+           action:"open-job",id:"linkedin-1234567890"
+        })""")
+        assert response["ok"] and response["status"] == "opened"
+        popup.close()
+        tracker.reload()
+        tracker.get_by_text("0 total", exact=False).wait_for()
+        print("Popup worker archived the same job after restoration")
+        tracker.close()
         page = ctx.new_page()
         page.goto(origin)
         page.set_default_timeout(6000)

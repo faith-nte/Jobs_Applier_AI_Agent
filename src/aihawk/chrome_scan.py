@@ -43,10 +43,11 @@ def listing(source, row):
     return Job(source + "-" + ref, "", title, "", url, url, "")
 
 
-def saved_jobs(store):
+def saved_jobs(store, opened=False):
     dates = postings.dates(store)
     roles = []
-    for status in ("new", "shortlisted", "scored"):
+    stages = ("opened",) if opened else ("new", "shortlisted", "scored")
+    for status in stages:
         for entry in reversed(store.with_status(status)):
             job = entry.job
             source = job.id.partition("-")[0]
@@ -71,12 +72,14 @@ def ingest(store, request):
         result["posted"] = postings.dates(store).get("linkedin-" + request["ref"])
         result["today"] = postings.day(postings.now())
         return result
+    if request.get("action") in ("open-job","restore-job"):
+        return postings.review(store, request)
     if request.get("action") == "mark-applied":
         return postings.mark(store, request)
     if request.get("action") in ("lookup", "confirm", "cv", "answers", "save-answers"):
         return easy_apply.handle(store, request)
-    if request.get("action") in ("list", "history"):
-        roles = easy_apply.history(store) if request["action"] == "history" else saved_jobs(store)
+    if request.get("action") in ("list", "history","opened"):
+        roles = easy_apply.history(store) if request["action"] == "history" else saved_jobs(store, opened=request["action"] == "opened")
         start = request.get("offset", 0)
         if type(start) is not int or start < 0:
             raise ValueError("Invalid offset")
@@ -111,6 +114,7 @@ def ingest(store, request):
                 if dates.get(job.id) != today:
                     continue
                 output["posted"] = today
+                output["id"] = job.id
             roles.append(output)
     return {"ok": True, "total": len(jobs), "added": added, "skipped": len(jobs) - len(roles), "roles": roles}
 

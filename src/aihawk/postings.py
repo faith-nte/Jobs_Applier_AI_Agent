@@ -79,20 +79,56 @@ def save_dates(store, rows, observed):
             )
 
 
-def mark(store, request):
-    """Record a manual application only when the user marks a known role."""
+def validated_id(store, request):
     key = request.get("id")
     if not isinstance(key, str) or not re.fullmatch(r"(?:linkedin-\d{6,16}|jobserve-[0-9A-F]{18}|indeed-[a-f0-9]{16})", key):
         raise ValueError("Unknown listing")
     row = store.get(key)
     if not row:
         raise ValueError("No such job")
+    return key
+
+
+def review(store, request):
+    """Move one saved posting out of the queue, preserving its previous stage."""
+    key = validated_id(store, request)
+    db = store._db
+    db.execute("""CREATE TABLE IF NOT EXISTS board_opened (
+        id TEXT PRIMARY KEY REFERENCES jobs(id), previous TEXT NOT NULL
+    )""")
+    stamp = now().isoformat(timespec="seconds")
+    with db:
+        if request["action"] == "open-job":
+            db.execute(
+                """INSERT OR REPLACE INTO board_opened(id,previous)
+                        SELECT id,status FROM jobs WHERE id=? AND status IN ('new','shortlisted','scored')""",
+                (key,),
+            )
+            db.execute(
+                """UPDATE jobs SET status='opened',updated=?
+                        WHERE id=? AND status IN ('new','shortlisted','scored')""",
+                (stamp, key),
+            )
+        else:
+            db.execute(
+                """UPDATE jobs SET status=(SELECT previous FROM board_opened WHERE id=?),updated=?
+                        WHERE id=? AND status='opened' AND EXISTS(SELECT 1 FROM board_opened WHERE id=?)""",
+                (key, stamp, key, key),
+            )
+            db.execute("DELETE FROM board_opened WHERE id=?", (key,))
+        current = db.execute("SELECT status FROM jobs WHERE id=?", (key,)).fetchone()[0]
+    return {"ok": True, "status": current}
+
+
+def mark(store, request):
+    """Record a manual application only when the user marks a known role."""
+    key = validated_id(store, request)
     stamp = now().isoformat(timespec="seconds")
     with store._db:
         result = store._db.execute(
             """UPDATE jobs SET status='submitted',sent_at=?,updated=?,final_url=url,
             verdict='submitted',verdict_evidence='Marked applied by user'
-            WHERE id=? AND status IN ('new','shortlisted','scored')""",
+            WHERE id=? AND status IN ('new','shortlisted','scored','opened')""",
             (stamp, stamp, key),
         )
     return {"ok": True, "marked": result.rowcount == 1}

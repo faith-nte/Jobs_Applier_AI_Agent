@@ -16,3 +16,5 @@ article div small{display:block;margin-top:4px;white-space:normal}
 article button{background:#e3f1ec;color:#005944;border:1px solid #bbd9ce;border-radius:7px;cursor:pointer;padding:8px 10px;font:600 13px system-ui}
 article button:hover{background:#c3e3d5}
 @media(max-width:520px){article{flex-wrap:wrap;gap:2px;padding-bottom:12px}article a{min-width:100%}}
+#views{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:15px}
+#views a{font-size:14px;border:0;padding:0}

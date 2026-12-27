@@ -34,3 +34,7 @@ Reload the extension once in chrome://extensions and refresh open search tabs. S
 A rescan can add a missing date to an existing reference. Publication dates are taken from listing timestamps, explicit posting labels and unambiguous relative ages. A relative age that could straddle midnight, missing dates and explicit reposts are left out of today's results. Date unknown and All saved jobs remain available for audit. The LinkedIn form helper stays hidden for roles without today's posting evidence. Application history still records detected receipts.
 
 After submitting manually, select Mark applied in the saved list and confirm. This only changes the local record. A repeated scan will not reopen a submitted reference. The recorded time is the time you marked the job. The history view is separate from the review queue. The extension cannot prevent applications submitted independently on an employer's site.
+
+### One click removes a role from review (1.7.0)
+
+Opening a listing from an extension scan or Saved jobs moves its ID into Opened. Clicking twice or scanning again does not bring it back. The saved total covers all dates, while the filtered count covers the current selection. The listing opens normally in a new tab. Opening a role does not constitute submission. In Opened select Restore to undo a mistaken click, or Mark applied after applying manually. Confirmed applications stay in history. Older static HTML exports and links opened independently of the tracker do not generate click events in the extension.
